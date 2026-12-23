@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPXShadows</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23ffc940'/></svg>">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+	<h1>VPXShadows</h1>
+	<button id="open" class="primary">Open…</button>
+	<button id="save" disabled>Save</button>
+	<button id="undo" disabled title="Undo (Ctrl or ⌘ Z)">Undo</button>
+	<span id="title"></span>
+	<fieldset id="view" disabled>
+		<legend class="hidden">View</legend>
+		<label><input type="radio" name="view" value="both" checked>Both</label>
+		<label><input type="radio" name="view" value="shadows">Shadows</label>
+		<label><input type="radio" name="view" value="playfield">Playfield</label>
+	</fieldset>
+	<label class="check"><input type="checkbox" id="outlines" checked>Outlines</label>
+	<label class="zoom">Zoom <input type="range" id="zoom" min="0" max="100" value="0" aria-label="Zoom"></label>
+	<input type="file" id="file" accept=".vpx,.zip,.shadow" multiple hidden>
+</header>
+
+<main>
+	<aside id="objects" hidden>
+		<div class="add">
+			<button data-add="lamp">+ Lamp</button>
+			<button data-add="cylinder">+ Post</button>
+			<button data-add="rectangle">+ Wall</button>
+		</div>
+		<div id="list"></div>
+	</aside>
+
+	<section id="stage" aria-label="Table">
+		<div id="table" hidden>
+			<img id="playfield" alt="" hidden>
+			<canvas id="shadows"></canvas>
+			<svg id="overlay" preserveAspectRatio="none"></svg>
+		</div>
+		<div id="empty">
+			<h2>Drop a table here</h2>
+			<p>Open a <b>.vpx</b> table (zipped is fine) and its lamps, posts, targets and walls are found for you.</p>
+			<p>Files stay on this computer.</p>
+		</div>
+	</section>
+
+	<aside id="settings" hidden>
+		<section>
+			<h2>Light</h2>
+			<label>Brightness <output id="scalar-value"></output><input type="range" id="scalar" min="0" max="1000"></label>
+			<label id="offset-row">Spread <output id="offset-value"></output><input type="range" id="offset" min="0" max="1000" step="5"></label>
+			<label>Shadow strength <output id="strength-value"></output><input type="range" id="strength" min="0" max="100"></label>
+			<canvas id="histogram" width="256" height="48" role="img" aria-label="Histogram of shadow darkness"></canvas>
+			<div class="scale"><span>Dark</span><span>Lit</span></div>
+			<button id="auto">Set brightness automatically</button>
+		</section>
+		<section id="inspector"></section>
+		<section>
+			<h2>Export</h2>
+			<label>Image height <select id="size"><option value="2048">2048 pixels</option><option value="4096" selected>4096 pixels</option></select></label>
+			<button id="export" class="primary">Export PNG</button>
+			<p id="placement"></p>
+		</section>
+	</aside>
+</main>
+<div id="status" role="status" hidden></div>
+</body>
+</html>
