@@ -116,17 +116,34 @@ void main() {
 	outColor = vec4(total);
 }`;
 
+// Turns light into darkness, blurring along one axis. A blurred image takes two passes: across, then down.
 const COMPOSITE = `#version 300 es
 precision highp float;
+precision highp int;
 precision highp sampler2D;
-uniform sampler2D uLight;
-uniform float uScalar, uStrength;
-uniform bool uFlip;
+uniform sampler2D uSource;
+uniform float uScalar, uStrength, uSigma; // uSigma is in pixels
+uniform ivec2 uAxis;
+uniform bool uFromLight, uFinal, uFlip;
 out vec4 outColor;
+
+float darkness(ivec2 at) {
+	float value = texelFetch(uSource, clamp(at, ivec2(0), textureSize(uSource, 0) - 1), 0).r;
+	return uFromLight ? 1.0 - clamp(value * uScalar, 0.0, 1.0) : value;
+}
+
 void main() {
 	ivec2 at = ivec2(gl_FragCoord.xy);
-	if (uFlip) at.y = textureSize(uLight, 0).y - 1 - at.y;
-	outColor = vec4(0.0, 0.0, 0.0, uStrength * (1.0 - clamp(texelFetch(uLight, at, 0).r * uScalar, 0.0, 1.0)));
+	if (uFlip) at.y = textureSize(uSource, 0).y - 1 - at.y;
+	float sum = darkness(at), weights = 1.0;
+	int reach = int(ceil(uSigma * 3.0));
+	for (int i = 1; i <= reach; i++) {
+		float weight = exp(-0.5 * float(i * i) / (uSigma * uSigma));
+		sum += weight * (darkness(at + uAxis * i) + darkness(at - uAxis * i));
+		weights += 2.0 * weight;
+	}
+	float dark = sum / weights;
+	outColor = uFinal ? vec4(0.0, 0.0, 0.0, uStrength * dark) : vec4(dark);
 }`;
 
 const pause = () => new Promise((resolve) => {
@@ -161,13 +178,12 @@ export class ShadowRenderer {
 		});
 	}
 
-	/** Redraws the last preview at a new brightness or strength. Cheap, since the light itself is unchanged. */
-	show({ scalar, strength }) {
+	/** Redraws the last preview at a new brightness, strength or blur. Cheap, since the light itself is unchanged. */
+	show(doc) {
 		if (!this.shown) return;
-		const { gl, canvas, shown } = this;
+		const { canvas, shown } = this;
 		if (canvas.width !== shown.width || canvas.height !== shown.height) Object.assign(canvas, { width: shown.width, height: shown.height });
-		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-		this.#drawComposite(shown, scalar, strength, true);
+		this.#drawComposite(shown, doc, null, true);
 	}
 
 	/** Renders at full size and returns RGBA pixels, top row first. */
@@ -177,7 +193,8 @@ export class ShadowRenderer {
 			const light = await this.#renderLight(doc, height, onProgress);
 			const output = this.#target(light.width, light.height, gl.RGBA8);
 			try {
-				this.#drawComposite(light, doc.scalar, doc.strength, false);
+				this.#drawComposite(light, doc, output.framebuffer, false);
+				gl.bindFramebuffer(gl.FRAMEBUFFER, output.framebuffer);
 				const pixels = new Uint8ClampedArray(light.width * light.height * 4);
 				gl.readPixels(0, 0, light.width, light.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 				return { width: light.width, height: light.height, pixels };
@@ -336,15 +353,36 @@ export class ShadowRenderer {
 		return { width, height, values: Float32Array.from({ length: width * height }, (_, i) => rgba[i * 4]) };
 	}
 
-	#drawComposite(source, scalar, strength, flip) {
+	/** Draws the finished shadows into `framebuffer`, or the canvas if it is null. */
+	#drawComposite(source, { scalar, strength, blur, height }, framebuffer, flip) {
 		const { gl, composite } = this;
-		gl.viewport(0, 0, source.width, source.height);
-		gl.useProgram(composite.program);
-		this.#bind(0, source.texture, composite.at('uLight'));
-		gl.uniform1f(composite.at('uScalar'), scalar);
-		gl.uniform1f(composite.at('uStrength'), strength);
-		gl.uniform1i(composite.at('uFlip'), flip ? 1 : 0);
-		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		// Blur is in table units, so the preview and every export size look the same.
+		const sigma = blur * source.height / height;
+		const pass = (texture, target, { axis, fromLight, final }) => {
+			gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+			gl.viewport(0, 0, source.width, source.height);
+			gl.useProgram(composite.program);
+			this.#bind(0, texture, composite.at('uSource'));
+			gl.uniform1f(composite.at('uScalar'), scalar);
+			gl.uniform1f(composite.at('uStrength'), strength);
+			gl.uniform1f(composite.at('uSigma'), sigma);
+			gl.uniform2i(composite.at('uAxis'), ...axis);
+			gl.uniform1i(composite.at('uFromLight'), fromLight ? 1 : 0);
+			gl.uniform1i(composite.at('uFinal'), final ? 1 : 0);
+			gl.uniform1i(composite.at('uFlip'), final && flip ? 1 : 0);
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+		};
+		if (!(sigma > 0)) {
+			pass(source.texture, framebuffer, { axis: [0, 0], fromLight: true, final: true });
+			return;
+		}
+		const across = this.#target(source.width, source.height, gl.R16F);
+		try {
+			pass(source.texture, across.framebuffer, { axis: [1, 0], fromLight: true, final: false });
+			pass(across.texture, framebuffer, { axis: [0, 1], fromLight: false, final: true });
+		} finally {
+			this.#deleteTarget(across);
+		}
 	}
 }
 

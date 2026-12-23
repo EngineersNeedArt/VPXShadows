@@ -60,7 +60,7 @@ async function openTable(file) {
 	const { lamps, obstacles } = await detectObjects(vpx);
 	const art = vpx.playfieldImage();
 	setBackdrop(art && { url: URL.createObjectURL(art), width: vpx.width, height: vpx.height });
-	setDocument({ title: name.replace(/\.vpx$/i, ''), version: 1, width: vpx.width, height: vpx.height, scalar: null, offset: DEFAULT_OFFSET, strength: 1, lamps, obstacles });
+	setDocument({ title: name.replace(/\.vpx$/i, ''), version: 1, width: vpx.width, height: vpx.height, scalar: null, offset: DEFAULT_OFFSET, strength: 1, blur: 0, lamps, obstacles });
 	const on = (list) => list.filter((entry) => entry.enabled).length;
 	const off = lamps.length + obstacles.length - on(lamps) - on(obstacles);
 	say(`Found ${on(lamps)} lamps and ${on(obstacles)} obstacles.${off ? ` ${off} doubtful ones are switched off.` : ''}${art ? '' : ' The playfield image could not be shown.'}`);
@@ -311,6 +311,8 @@ function drawControls() {
 	$('offset-value').textContent = doc.offset;
 	$('strength').value = Math.round(doc.strength * 100);
 	$('strength-value').textContent = `${$('strength').value}%`;
+	$('blur').value = doc.blur;
+	$('blur-value').textContent = doc.blur || 'Off';
 	// The oldest files use a fixed falloff that ignores this setting.
 	$('offset-row').hidden = doc.version === 0;
 }
@@ -387,7 +389,8 @@ for (const button of document.querySelectorAll('[data-add]')) button.onclick = (
 $('scalar').oninput = () => { remember('scalar'); doc.scalar = fromSlider($('scalar').valueAsNumber); $('scalar-value').textContent = doc.scalar; showLight(); };
 $('offset').oninput = () => { remember('offset'); doc.offset = $('offset').valueAsNumber; $('offset-value').textContent = doc.offset; requestRender(); };
 $('strength').oninput = () => { remember('strength'); doc.strength = $('strength').valueAsNumber / 100; $('strength-value').textContent = `${$('strength').value}%`; showLight(); };
-for (const id of ['scalar', 'offset', 'strength']) $(id).onchange = () => { historyKey = null; };
+$('blur').oninput = () => { remember('blur'); doc.blur = $('blur').valueAsNumber; $('blur-value').textContent = doc.blur || 'Off'; showLight(); };
+for (const id of ['scalar', 'offset', 'strength', 'blur']) $(id).onchange = () => { historyKey = null; };
 $('auto').onclick = () => { if (!light) return; remember(); doc.scalar = autoScalar(light, doc); drawControls(); showLight(); };
 
 $('overlay').onpointerdown = (event) => {

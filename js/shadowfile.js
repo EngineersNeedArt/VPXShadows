@@ -4,6 +4,7 @@
 import { boundsOf, outlineOf } from './geometry.js';
 
 export const DEFAULT_OFFSET = 300;
+export const MAX_BLUR = 10; // Table units. A ball is 50 across.
 
 const number = (value, fallback) => (Number.isFinite(value) ? value : fallback);
 
@@ -38,6 +39,7 @@ export function parseShadow(text) {
 		scalar: number(raw.scalar, null),
 		offset: number(raw.offset, DEFAULT_OFFSET),
 		strength: Math.min(1, Math.max(0, number(raw.strength, 1))),
+		blur: Math.min(MAX_BLUR, Math.max(0, number(raw.blur, 0))),
 		lamps: [...read(raw.lamps, readLamp, true), ...read(raw.disabled?.lamps, readLamp, false)],
 		obstacles: [...read(raw.obstacles, readObstacle, true), ...read(raw.disabled?.obstacles, readObstacle, false)],
 	};
@@ -55,6 +57,7 @@ export function serializeShadow(doc) {
 		scalar: doc.scalar,
 		offset: doc.offset,
 		strength: doc.strength,
+		blur: doc.blur,
 		lamps: split(doc.lamps, lamp, true),
 		obstacles: split(doc.obstacles, obstacle, true),
 		disabled: { lamps: split(doc.lamps, lamp, false), obstacles: split(doc.obstacles, obstacle, false) },

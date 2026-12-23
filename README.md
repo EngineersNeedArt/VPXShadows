@@ -18,7 +18,7 @@ Then open http://localhost:8080. Any static web host works too, including GitHub
 
 1. Open a `.vpx`, or the `.zip` it came in.
 2. Check the list. Doubtful objects, such as bonus lights or anything under the apron, are switched off with the reason shown.
-3. Adjust brightness, spread and shadow strength (the opacity of the whole image). Move, add or delete objects as needed.
+3. Adjust brightness, spread, shadow strength (the opacity of the whole image) and blur (a Gaussian blur that softens edges and rounds corners). Move, add or delete objects as needed.
 4. Export the PNG, import it in the VPX editor, and put it on a flasher just above the playfield, with the corners shown in the app. The flasher's own opacity multiplies the shadow strength, so start with it at 100.
 
 Save your work as a `.shadow` file to come back to it later. Open one while its table is open to see it over the playfield. There are some to try in `examples`.

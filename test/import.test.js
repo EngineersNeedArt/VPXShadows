@@ -38,6 +38,8 @@ test('.shadow files survive a round trip', () => {
 		const doc = parseShadow(readFileSync(new URL(file, examples), 'utf8'));
 		doc.scalar = 1234;
 		doc.strength = 0.6;
+		assert.equal(doc.blur, 0);
+		doc.blur = 4.5;
 		doc.lamps[0].enabled = false;
 		doc.obstacles[0].name = 'Café';
 		const saved = serializeShadow(doc);
