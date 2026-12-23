@@ -52,4 +52,8 @@ Run the tests with `npm test` (Node 20 or later). The import test compares an im
 
 VPXShadows replaces [ShadowDrome](https://github.com/EngineersNeedArt/ShadowDrome), a Mac app where every lamp and obstacle had to be entered by hand. It opens ShadowDrome's `.shadow` files.
 
-MIT license.
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+VPXShadows was made for the pinball community to use freely, so please don't use the code to make money. This is a request, not a condition of the license.
